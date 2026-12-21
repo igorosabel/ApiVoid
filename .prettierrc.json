@@ -1,0 +1,25 @@
+{
+    "plugins": ["@prettier/plugin-php"],
+    "printWidth": 100,
+    "tabWidth": 4,
+    "useTabs": false,
+    "endOfLine": "lf",
+    "singleQuote": true,
+    "overrides": [
+        {
+            "files": ["*.php", "of"],
+            "options": {
+                "parser": "php",
+                "phpVersion": "8.5",
+                "braceStyle": "1tbs",
+                "trailingCommaPHP": true
+            }
+        },
+        {
+            "files": ["*.yml", "*.yaml"],
+            "options": {
+                "tabWidth": 2
+            }
+        }
+    ]
+}

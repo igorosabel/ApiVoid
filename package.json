@@ -1,0 +1,20 @@
+{
+    "name": "apivoid",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Development tooling for the Void Universe backend.",
+    "scripts": {
+        "format": "npm run format:base -- --write",
+        "format:check": "npm run format:base -- --check",
+        "format:base": "prettier --no-error-on-unmatched-pattern \"src/**/*.php\" \"tests/**/*.php\" \"public/**/*.php\" \"scripts/**/*.php\" \"of\" \"composer.json\" \"package.json\" \".prettierrc.json\" \"src/Config/Config.json\" \"src/Config/*.example.json\""
+    },
+    "engines": {
+        "node": "26.15.0",
+        "npm": "12.2.3"
+    },
+    "packageManager": "npm@12.2.3",
+    "devDependencies": {
+        "@prettier/plugin-php": "0.26.0",
+        "prettier": "3.10.3"
+    }
+}

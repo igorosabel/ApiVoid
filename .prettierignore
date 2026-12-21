@@ -1,0 +1,35 @@
+# Dependencies
+/vendor/
+/node_modules/
+
+# Runtime and local tools
+/ofw/
+/.tools/
+
+# Generated dependency lockfiles
+/composer.lock
+/package-lock.json
+
+# Framework migration state
+/.ofw-migrations.json
+
+# Private application configuration
+/src/Config/Config_*.json
+!/src/Config/Config_*.example.json
+
+# Credentials
+/auth.json
+/.npmrc
+/.env
+/.env.*
+
+# Database migrations, seeds and fixtures
+/database/
+
+# Generated contracts
+/public/openapi/
+/public/websocket/
+
+# Test and coverage output
+/.phpunit.cache/
+/coverage/

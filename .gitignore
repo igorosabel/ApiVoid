@@ -1,3 +1,30 @@
+# PHP dependencies
 /vendor/
+
+# Osumi Framework runtime files
 /ofw/
-/composer.lock
+
+# Node.js development dependencies
+/node_modules/
+
+# Local development tools
+/.tools/
+
+# Private application configuration
+/src/Config/Config_*.json
+!/src/Config/Config_*.example.json
+
+# Local credentials
+/auth.json
+/.npmrc
+/.env
+/.env.*
+
+# Test and coverage output
+/.phpunit.cache/
+/.phpunit.result.cache
+/coverage/
+
+# Operating system files
+.DS_Store
+Thumbs.db
