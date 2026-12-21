@@ -1,0 +1,7 @@
+{
+    "log_level": "INFO",
+    "extra": {
+        "configuration_profile": "production",
+        "configuration_version": 1
+    }
+}

@@ -1,0 +1,7 @@
+{
+    "log_level": "ERROR",
+    "extra": {
+        "configuration_profile": "benchmark",
+        "configuration_version": 1
+    }
+}

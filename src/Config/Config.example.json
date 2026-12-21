@@ -4,9 +4,9 @@
     "lang": "en",
     "use-session": false,
     "allow-cross-origin": false,
+    "log_level": "ERROR",
     "log": {
         "name": "apivoid",
-        "level": "ERROR",
         "max_file_size": 10,
         "max_num_files": 3
     },

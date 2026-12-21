@@ -1,0 +1,7 @@
+{
+    "log_level": "DEBUG",
+    "extra": {
+        "configuration_profile": "development",
+        "configuration_version": 1
+    }
+}

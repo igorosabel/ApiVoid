@@ -11,7 +11,9 @@
 /.tools/
 
 # Private application configuration
+/src/Config/Config.json
 /src/Config/Config_*.json
+!/src/Config/Config.example.json
 !/src/Config/Config_*.example.json
 
 # Local credentials

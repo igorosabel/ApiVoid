@@ -6,7 +6,7 @@
     "scripts": {
         "format": "npm run format:base -- --write",
         "format:check": "npm run format:base -- --check",
-        "format:base": "prettier --no-error-on-unmatched-pattern \"src/**/*.php\" \"tests/**/*.php\" \"public/**/*.php\" \"scripts/**/*.php\" \"of\" \"composer.json\" \"package.json\" \".prettierrc.json\" \"src/Config/Config.json\" \"src/Config/*.example.json\""
+        "format:base": "prettier --no-error-on-unmatched-pattern \"src/**/*.php\" \"tests/**/*.php\" \"public/**/*.php\" \"scripts/**/*.php\" \"of\" \"composer.json\" \"package.json\" \".prettierrc.json\" \"src/Config/*.example.json\""
     },
     "engines": {
         "node": "26.15.0",

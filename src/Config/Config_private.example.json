@@ -1,0 +1,7 @@
+{
+    "log_level": "INFO",
+    "extra": {
+        "configuration_profile": "private",
+        "configuration_version": 1
+    }
+}
