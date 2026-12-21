@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+use Osumi\OsumiFramework\App\Infrastructure\Bootstrap\ApplicationBootstrap;
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+ini_set('display_errors', '0');
+
+umask(0077);
+
+if ($argc === 1) {
+    echo 'ApiVoid command line interface' . PHP_EOL;
+    echo PHP_EOL;
+    echo 'Available commands:' . PHP_EOL;
+    echo '  version    Show Osumi Framework version' . PHP_EOL;
+
+    exit(0);
+}
+
+if ($argc !== 2 || $argv[1] !== 'version') {
+    fwrite(STDERR, 'ERROR: APIVOID_COMMAND_NOT_ALLOWED' . PHP_EOL);
+
+    exit(1);
+}
+
+try {
+    require_once __DIR__ . '/vendor/autoload.php';
+
+    $applicationRoot = realpath(__DIR__);
+
+    if ($applicationRoot === false) {
+        throw new RuntimeException('BOOTSTRAP_APPLICATION_ROOT_INVALID');
+    }
+
+    $cli = ApplicationBootstrap::initializeCli($applicationRoot);
+
+    $cli->run($argv);
+} catch (Throwable) {
+    fwrite(STDERR, 'ERROR: APIVOID_CLI_FAILED' . PHP_EOL);
+
+    exit(1);
+}
