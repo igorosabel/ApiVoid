@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Osumi\OsumiFramework\App\Infrastructure\Bootstrap\ApplicationBootstrap;
+use Osumi\OsumiFramework\App\Infrastructure\Clock\SystemClock;
+use Osumi\OsumiFramework\App\Infrastructure\Clock\UtcDateTime;
 
 ini_set('display_errors', '0');
 ini_set('display_startup_errors', '0');
@@ -73,7 +75,16 @@ try {
         substr($hex, 20, 12),
     );
 
-    $serverTime = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+    if ($bootstrapFailed) {
+        // Emergency response must not depend on Composer autoloading.
+        $serverTime = new DateTimeImmutable('now', new DateTimeZone('UTC'))->format(
+            'Y-m-d\TH:i:s.v\Z',
+        );
+    } else {
+        $clock = new SystemClock();
+
+        $serverTime = UtcDateTime::toIso8601($clock->now());
+    }
 
     $body = json_encode(
         [
@@ -84,7 +95,7 @@ try {
             ],
             'meta' => [
                 'requestId' => $requestId,
-                'serverTime' => $serverTime->format('Y-m-d\TH:i:s.v\Z'),
+                'serverTime' => $serverTime,
             ],
         ],
         JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES,
