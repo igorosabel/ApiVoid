@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace Osumi\OsumiFramework\App\Infrastructure\Bootstrap;
 
 use Osumi\OsumiFramework\App\Config\ConfigurationGuard;
+use Osumi\OsumiFramework\App\Config\DatabaseConfigurationFile;
+use Osumi\OsumiFramework\App\Config\DatabaseRole;
 use Osumi\OsumiFramework\App\Config\EnvironmentProfile;
+use Osumi\OsumiFramework\App\Infrastructure\Database\DatabaseSession;
 use Osumi\OsumiFramework\CLI\CLI;
 use Osumi\OsumiFramework\Core\OConfig;
 use Osumi\OsumiFramework\Core\OCore;
+use Osumi\OsumiFramework\ORM\ODB;
+use Osumi\OsumiFramework\ORM\ODBContainer;
 use RuntimeException;
 use Throwable;
 
@@ -52,6 +57,7 @@ final class ApplicationBootstrap {
      * Initialize the native Osumi Framework command line interface.
      *
      * The CLI constructor initializes its own global OCore instance.
+     * Database access is not enabled by this initialization method.
      *
      * @param string $applicationRoot Canonical application root.
      * @param EnvironmentProfile|null $expectedProfile Expected environment.
@@ -75,6 +81,80 @@ final class ApplicationBootstrap {
             return $cli;
         } catch (Throwable $exception) {
             $core = null;
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * Initialize a CLI process with an explicitly authorized
+     * database environment and execution role.
+     *
+     * The framework is initialized without database access first.
+     * Validated credentials are then applied to its native OConfig
+     * and a native ODBContainer is initialized.
+     *
+     * @param string $applicationRoot Canonical application root.
+     * @param EnvironmentProfile $expectedProfile Required environment.
+     * @param DatabaseRole $role Required database execution role.
+     * @return CLI Initialized framework CLI with verified database access.
+     */
+    public static function initializeDatabaseCli(
+        string $applicationRoot,
+        EnvironmentProfile $expectedProfile,
+        DatabaseRole $role,
+    ): CLI {
+        global $core;
+
+        if (PHP_SAPI !== 'cli') {
+            throw new RuntimeException('DATABASE_BOOTSTRAP_CLI_REQUIRED');
+        }
+
+        self::assertNotInitialized();
+
+        $guard = ConfigurationGuard::inspect($applicationRoot, $expectedProfile);
+
+        $database = DatabaseConfigurationFile::read($guard, $role);
+
+        try {
+            $cli = new CLI();
+
+            self::assertInitializedCore($core, $guard, $applicationRoot);
+
+            $database->applyTo($core->config);
+
+            $core->db_container = new ODBContainer();
+
+            try {
+                $pdo = ODB::getInstance();
+            } catch (Throwable) {
+                throw new RuntimeException('DATABASE_BOOTSTRAP_CONNECTION_FAILED');
+            }
+
+            DatabaseSession::initialize($pdo, $database);
+
+            $database->assertEffective($core->config);
+
+            try {
+                $reused = ODB::getInstance();
+            } catch (Throwable) {
+                throw new RuntimeException('DATABASE_BOOTSTRAP_CONNECTION_FAILED');
+            }
+
+            if ($reused !== $pdo) {
+                throw new RuntimeException('DATABASE_BOOTSTRAP_CONNECTION_MISMATCH');
+            }
+
+            return $cli;
+        } catch (Throwable $exception) {
+            try {
+                if ($core instanceof OCore && $core->db_container !== null) {
+                    $core->db_container->closeAllConnections();
+                    $core->db_container = null;
+                }
+            } finally {
+                $core = null;
+            }
 
             throw $exception;
         }
