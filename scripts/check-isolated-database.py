@@ -511,6 +511,18 @@ def main() -> int:
                 environment,
             )
 
+        run(
+            "TEST DATABASE LOCK CONCURRENCY",
+            [
+                sys.executable,
+                "scripts/check-database-lock.py",
+                "--php",
+                php,
+            ],
+            application,
+            environment,
+        )
+
         print(
             "\n========== DEVELOPMENT PROFILE REJECTION ==========",
             flush=True,
