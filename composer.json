@@ -28,6 +28,16 @@
             "Osumi\\OsumiFramework\\App\\Tests\\": "tests/"
         }
     },
+    "scripts": {
+        "test": "@php vendor/bin/phpunit --configuration phpunit.xml.dist",
+        "test:unit": "@test --testsuite unit",
+        "test:integration": "@test --testsuite integration"
+    },
+    "scripts-descriptions": {
+        "test": "Run the complete ApiVoid test suite.",
+        "test:unit": "Run the ApiVoid unit test suite.",
+        "test:integration": "Run the ApiVoid integration test suite."
+    },
     "config": {
         "allow-plugins": {
             "osumionline/plugin-updater": true
