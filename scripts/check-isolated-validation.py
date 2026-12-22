@@ -98,8 +98,8 @@ def create_environment(
     return {
         "PATH": os.pathsep.join(
             [
-                str(php_binary.parent),
                 str(node_bin),
+                str(php_binary.parent),
                 "/usr/bin",
                 "/bin",
             ]

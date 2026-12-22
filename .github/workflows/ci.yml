@@ -1,0 +1,190 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  COMPOSER_VERSION: '2.11.4'
+  COMPOSER_SHA256: '564e8ef1c09f08d3e3244b652e61379ee5153a8ea014debce0490ac9f81ec8de'
+
+jobs:
+  validate:
+    name: Validate ApiVoid
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.6'
+          extensions: dom, mbstring, xml, xmlwriter, curl, zip, posix, pcntl
+          ini-values: date.timezone=UTC
+          coverage: none
+          tools: none
+        env:
+          fail-fast: 'true'
+
+      - name: Setup Composer
+        run: |
+          COMPOSER_BIN="$RUNNER_TEMP/composer-${COMPOSER_VERSION}.phar"
+
+          curl \
+            --fail \
+            --silent \
+            --show-error \
+            --location \
+            --compressed \
+            --proto '=https' \
+            --proto-redir '=https' \
+            --output "$COMPOSER_BIN" \
+            "https://getcomposer.org/download/${COMPOSER_VERSION}/composer.phar"
+
+          printf '%s  %s\n' \
+            "$COMPOSER_SHA256" \
+            "$COMPOSER_BIN" \
+            | sha256sum --check --strict
+
+          chmod 600 "$COMPOSER_BIN"
+
+          php "$COMPOSER_BIN" --version
+
+          echo "APIVOID_COMPOSER_BIN=$COMPOSER_BIN" >> "$GITHUB_ENV"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '26.15.0'
+          package-manager-cache: false
+
+      - name: Setup npm
+        run: |
+          npm install --global --no-audit --no-fund npm@12.2.3
+
+      - name: Setup Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+
+      - name: Display environment
+        run: |
+          echo "========== CURRENT USER =========="
+          id
+          test "$(id -u)" -ne 0
+
+          echo
+          echo "========== OPERATING SYSTEM =========="
+          cat /etc/os-release
+
+          echo
+          echo "========== TOOL VERSIONS =========="
+          php --version
+          php "$APIVOID_COMPOSER_BIN" --version
+          node --version
+          npm --version
+          python3 --version
+          git --version
+
+          echo
+          echo "========== EXECUTABLE PATHS =========="
+          command -v php
+          command -v node
+          command -v npm
+          command -v python3
+
+      - name: Verify runtime capabilities
+        run: |
+          php -r '
+              if (PHP_MAJOR_VERSION !== 8 || PHP_MINOR_VERSION !== 6) {
+                  fwrite(STDERR, "Unexpected PHP version\n");
+                  exit(1);
+              }
+
+              $extensions = [
+                  "ctype",
+                  "curl",
+                  "dom",
+                  "filter",
+                  "json",
+                  "libxml",
+                  "mbstring",
+                  "openssl",
+                  "pcntl",
+                  "phar",
+                  "posix",
+                  "tokenizer",
+                  "xml",
+                  "xmlwriter",
+                  "zip",
+              ];
+
+              foreach ($extensions as $extension) {
+                  if (!extension_loaded($extension)) {
+                      fwrite(STDERR, "Missing extension: " . $extension . "\n");
+                      exit(1);
+                  }
+
+                  echo "PASS: " . $extension . PHP_EOL;
+              }
+          '
+
+          test "$(node --version)" = "v26.15.0"
+          test "$(npm --version)" = "12.2.3"
+
+          python3 -c 'import sys; sys.exit(0 if sys.version_info[:2] == (3, 13) else 1)'
+
+          echo "PASS: Required runtime capabilities available"
+
+      - name: Run isolated backend validation
+        run: |
+          PHP_BIN="$(command -v php)"
+          NODE_BIN="$(dirname "$(command -v node)")"
+
+          python3 scripts/check-isolated-validation.py \
+            --php "$PHP_BIN" \
+            --composer "$APIVOID_COMPOSER_BIN" \
+            --node-bin "$NODE_BIN"
+
+      - name: Verify repository remains unchanged
+        run: |
+          git diff --exit-code HEAD --
+
+          test -z "$(git status --porcelain)"
+
+          for path in \
+            src/Config/Config.json \
+            vendor \
+            node_modules \
+            ofw
+          do
+            test ! -e "$path"
+            test ! -L "$path"
+          done
+
+          echo "PASS: Repository remains clean"
+          echo "PASS: No private configuration generated in checkout"
+          echo "PASS: No application dependencies installed in checkout"
