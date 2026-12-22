@@ -550,6 +550,19 @@ def main() -> int:
                     environment,
                 )
 
+        run(
+            "ORM BANK SCHEMA VALIDATION",
+            [
+                php,
+                "scripts/check-orm-bank-schema.php",
+                "test",
+                "migration",
+                "schema-test",
+            ],
+            application,
+            environment,
+        )
+
         print(
             "\n========== DEVELOPMENT PROFILE REJECTION ==========",
             flush=True,
