@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Osumi\OsumiFramework\App\Infrastructure\Bootstrap\ApplicationBootstrap;
+use Osumi\OsumiFramework\App\Infrastructure\Logging\DiagnosticEvent;
+use Osumi\OsumiFramework\App\Infrastructure\Logging\DiagnosticLogger;
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -27,6 +29,8 @@ if ($argc !== 2 || $argv[1] !== 'version') {
     exit(1);
 }
 
+$initialized = false;
+
 try {
     require_once __DIR__ . '/vendor/autoload.php';
 
@@ -38,8 +42,24 @@ try {
 
     $cli = ApplicationBootstrap::initializeCli($applicationRoot);
 
+    $initialized = true;
+
+    try {
+        DiagnosticLogger::record(DiagnosticEvent::CliBootstrapCompleted);
+    } catch (Throwable) {
+        // Diagnostic failures must not prevent CLI execution.
+    }
+
     $cli->run($argv);
 } catch (Throwable) {
+    if ($initialized) {
+        try {
+            DiagnosticLogger::record(DiagnosticEvent::CliCommandFailed);
+        } catch (Throwable) {
+            // Preserve the original CLI failure response.
+        }
+    }
+
     fwrite(STDERR, 'ERROR: APIVOID_CLI_FAILED' . PHP_EOL);
 
     exit(1);

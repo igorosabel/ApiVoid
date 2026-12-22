@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Osumi\OsumiFramework\App\Infrastructure\Bootstrap\ApplicationBootstrap;
 use Osumi\OsumiFramework\App\Infrastructure\Clock\SystemClock;
 use Osumi\OsumiFramework\App\Infrastructure\Clock\UtcDateTime;
+use Osumi\OsumiFramework\App\Infrastructure\Logging\DiagnosticEvent;
+use Osumi\OsumiFramework\App\Infrastructure\Logging\DiagnosticLogger;
 
 ini_set('display_errors', '0');
 ini_set('display_startup_errors', '0');
@@ -112,6 +114,20 @@ try {
         echo $body;
     }
 } catch (Throwable) {
-    // Do not create a false correlation identity or expose diagnostics.
-    error_log('APIVOID_HTTP_RESPONSE_FAILED');
+    $logged = false;
+
+    if (!$bootstrapFailed) {
+        try {
+            $logged = DiagnosticLogger::record(
+                DiagnosticEvent::HttpResponseFailed,
+                $requestId ?? null,
+            );
+        } catch (Throwable) {
+            // Emergency diagnostics must remain independent of OLog.
+        }
+    }
+
+    if (!$logged) {
+        @error_log('APIVOID_HTTP_RESPONSE_FAILED');
+    }
 }
