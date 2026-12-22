@@ -7,14 +7,23 @@ video game built for the web.
 
 Development version: 0.1.0.
 
-Milestone A1.1 has established the initial backend infrastructure,
-environment configuration, execution foundations and continuous integration.
+Milestone A1.1 is complete. A1.2 has established the MariaDB
+provisioning, database connection foundations, isolation barriers
+and the initial disposable ORM validation bank.
+
+A1.2 is in progress (3/8 completed). The current checkpoint is
+A1.2.D.2.1, native ORM plural table mapping diagnosis.
+
+Development is temporarily paused pending the publication and
+subsequent integration of Osumi Framework 10.
 
 The playable API is not available yet. HTTP admission remains closed
 and the public website is independent of this backend.
 
 See the [A1.1 validation record](docs/validation/a1.1-initialization.md)
-for implementation evidence and remaining limitations.
+and the [A1.2 pause checkpoint](docs/validation/a1.2-ofw10-checkpoint.md)
+for implementation evidence, confirmed incompatibilities and
+resumption requirements.
 
 ## Technology stack
 
@@ -27,12 +36,16 @@ for implementation evidence and remaining limitations.
 - Prettier 3.10.3
 - Prettier PHP plugin 0.26.0
 - Python 3.13
+- MariaDB 12.3.3
 
 Composer and npm dependencies are resolved using their committed lockfiles.
 
-MariaDB, persistent authentication, REST contracts, WebSocket integration
-and the operation engine will be introduced incrementally according to
-the approved implementation plan.
+MariaDB development and test databases have been provisioned.
+Database connection foundations and testing isolation are implemented.
+
+Persistent authentication, application migrations, REST contracts,
+WebSocket integration and the operation engine will be introduced
+incrementally according to the approved implementation plan.
 
 ## Project structure
 
@@ -48,6 +61,8 @@ the approved implementation plan.
 | `docs/validation/` | Technical validation records |
 | `of` | Restricted application CLI |
 | `.github/workflows/` | Continuous integration |
+| `database/fixtures/` | Versioned synthetic database schema fixtures |
+| `tests/Fixtures/` | Synthetic models and test resources |
 
 The public document root must point to `public/`, never to the
 application root.
@@ -230,6 +245,7 @@ the development server or authorize public access.
 - [Void Universe documentation](https://github.com/igorosabel/Void/tree/main/docs)
 - [Implementation roadmap](https://github.com/igorosabel/Void/blob/main/docs/implementation/roadmap.md)
 - [First playable vertical](https://github.com/igorosabel/Void/blob/main/docs/technical/implementation/07-a1-first-playable.md)
+- [A1.2 persistence foundations and OFW 10 checkpoint](docs/validation/a1.2-ofw10-checkpoint.md)
 
 ## Project ecosystem
 
