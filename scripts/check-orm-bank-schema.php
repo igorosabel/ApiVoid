@@ -6,6 +6,7 @@ use Osumi\OsumiFramework\App\Config\DatabaseRole;
 use Osumi\OsumiFramework\App\Config\EnvironmentProfile;
 use Osumi\OsumiFramework\App\Infrastructure\Database\DatabaseDestructiveOperation;
 use Osumi\OsumiFramework\App\Infrastructure\Database\DatabaseTestExecution;
+use Osumi\OsumiFramework\App\Tests\Support\Database\OrmBankCrudProbe;
 
 if (PHP_SAPI !== 'cli') {
     exit(1);
@@ -360,6 +361,14 @@ try {
             assertOrmBankTableEmpty($pdo);
 
             echo 'PASS: Synthetic table is empty' . PHP_EOL;
+
+            echo PHP_EOL;
+            echo '---------- NATIVE ORM CRUD PROBE ----------' . PHP_EOL;
+
+            OrmBankCrudProbe::run($execution);
+
+            echo '---------- END ORM CRUD PROBE ----------' . PHP_EOL;
+            echo PHP_EOL;
 
             // Do not attempt cleanup if ownership, schema
             // verification or any previous operation failed.
