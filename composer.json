@@ -13,7 +13,7 @@
     ],
     "require": {
         "php": "^8.6",
-        "osumionline/framework": "^9.12.1"
+        "osumionline/framework": "^9.12.2"
     },
     "require-dev": {
         "phpunit/phpunit": "^13.4"
