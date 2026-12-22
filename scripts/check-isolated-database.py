@@ -523,6 +523,32 @@ def main() -> int:
             environment,
         )
 
+        execution_modes = (
+            "success",
+            "callback-failure",
+            "active-transaction",
+        )
+
+        for role, operation in destructive_operations:
+            for execution_mode in execution_modes:
+                run(
+                    (
+                        "TEST EXCLUSIVE DATABASE EXECUTION: "
+                        f"{role.upper()} / "
+                        f"{execution_mode.upper()}"
+                    ),
+                    [
+                        php,
+                        "scripts/check-exclusive-database.php",
+                        "test",
+                        role,
+                        operation,
+                        execution_mode,
+                    ],
+                    application,
+                    environment,
+                )
+
         print(
             "\n========== DEVELOPMENT PROFILE REJECTION ==========",
             flush=True,
