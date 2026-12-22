@@ -8,6 +8,7 @@ use Osumi\OsumiFramework\App\Config\ConfigurationGuard;
 use Osumi\OsumiFramework\App\Config\DatabaseConfigurationFile;
 use Osumi\OsumiFramework\App\Config\DatabaseRole;
 use Osumi\OsumiFramework\App\Config\EnvironmentProfile;
+use Osumi\OsumiFramework\App\Infrastructure\Database\DatabasePrivilegeVerifier;
 use Osumi\OsumiFramework\App\Infrastructure\Database\DatabaseSession;
 use Osumi\OsumiFramework\CLI\CLI;
 use Osumi\OsumiFramework\Core\OConfig;
@@ -144,6 +145,8 @@ final class ApplicationBootstrap {
             if ($reused !== $pdo) {
                 throw new RuntimeException('DATABASE_BOOTSTRAP_CONNECTION_MISMATCH');
             }
+
+            DatabasePrivilegeVerifier::assertAuthorized($reused, $database);
 
             return $cli;
         } catch (Throwable $exception) {

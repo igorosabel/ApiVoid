@@ -97,6 +97,7 @@ try {
     echo 'PASS: PDO connection reused' . PHP_EOL;
     echo 'PASS: MariaDB connection identity reused' . PHP_EOL;
     echo 'PASS: Effective session configuration verified' . PHP_EOL;
+    echo 'PASS: Effective MariaDB privilege policy verified' . PHP_EOL;
     echo 'Database validation: OK' . PHP_EOL;
 } catch (Throwable $exception) {
     $message = $exception->getMessage();
