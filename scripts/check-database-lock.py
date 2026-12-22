@@ -286,6 +286,49 @@ def attempt_lock(
 
     return event
 
+def assert_exclusive_execution_rejected(
+    php: Path,
+    role: str,
+) -> None:
+    """Verify that lock contention prevents protected callback execution."""
+
+    result = subprocess.run(
+        [
+            str(php),
+            "scripts/check-exclusive-database-rejection.php",
+            "test",
+            role,
+            OPERATIONS[role],
+        ],
+        cwd=SOURCE_ROOT,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=PROCESS_TIMEOUT,
+        check=False,
+    )
+
+    check(
+        result.returncode == 1,
+        "Exclusive execution was not rejected",
+    )
+
+    check(
+        result.stdout == b"",
+        "Rejected execution produced unexpected output",
+    )
+
+    check(
+        result.stderr
+        == b"ERROR: DATABASE_TEST_EXECUTION_LOCK_BUSY\n",
+        "Unexpected exclusive execution rejection: "
+        + diagnostic(result.stderr),
+    )
+
+    print(
+        f"PASS: Protected {role} callback blocked by contention",
+        flush=True,
+    )
 
 def assert_contention(
     php: Path,
@@ -293,6 +336,8 @@ def assert_contention(
     owner_id: int,
 ) -> None:
     """Verify that another connection cannot acquire the held lock."""
+    assert_exclusive_execution_rejected(php, role)
+
     event = attempt_lock(php, role)
 
     check(

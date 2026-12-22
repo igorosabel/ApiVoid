@@ -53,6 +53,7 @@ final class DatabaseCommandTest extends TestCase {
             [
                 'scripts/provision-config.php',
                 'scripts/check-database.php',
+                'scripts/check-exclusive-database-rejection.php',
                 'src/Config/EnvironmentProfile.php',
             ]
             as $file
@@ -291,6 +292,245 @@ final class DatabaseCommandTest extends TestCase {
         $this->assertCommandRejected(
             ['test', 'application'],
             'ERROR: DATABASE_CONFIGURATION_IDENTITY_INVALID',
+        );
+    }
+
+    /**
+     * Provide unauthorized exclusive database execution requests.
+     *
+     * Every request must be rejected before the protected callback
+     * is invoked.
+     *
+     * @return iterable Execution arguments, synthetic configuration
+     *     states and expected diagnostic messages.
+     */
+    public static function exclusiveRejectionProvider(): iterable {
+        yield 'development forbidden' => [
+            ['development', 'application', 'fixture-cleanup'],
+            'missing-selector',
+            'DATABASE_DESTRUCTIVE_PROFILE_FORBIDDEN',
+        ];
+
+        yield 'benchmark not enabled' => [
+            ['benchmark', 'migration', 'schema-test'],
+            'missing-selector',
+            'DATABASE_DESTRUCTIVE_PROFILE_NOT_ENABLED',
+        ];
+
+        yield 'private forbidden' => [
+            ['private', 'migration', 'schema-test'],
+            'missing-selector',
+            'DATABASE_DESTRUCTIVE_PROFILE_FORBIDDEN',
+        ];
+
+        yield 'production forbidden' => [
+            ['production', 'application', 'fixture-cleanup'],
+            'missing-selector',
+            'DATABASE_DESTRUCTIVE_PROFILE_FORBIDDEN',
+        ];
+
+        yield 'application schema test forbidden' => [
+            ['test', 'application', 'schema-test'],
+            'missing-selector',
+            'DATABASE_DESTRUCTIVE_ROLE_INVALID',
+        ];
+
+        yield 'migration fixture cleanup forbidden' => [
+            ['test', 'migration', 'fixture-cleanup'],
+            'missing-selector',
+            'DATABASE_DESTRUCTIVE_ROLE_INVALID',
+        ];
+
+        yield 'root role forbidden' => [
+            ['test', 'root', 'schema-test'],
+            'missing-selector',
+            'INVALID_ARGUMENTS',
+        ];
+
+        yield 'force option forbidden' => [
+            ['test', 'migration', 'schema-test', '--force'],
+            'missing-selector',
+            'INVALID_ARGUMENTS',
+        ];
+
+        yield 'missing application credentials' => [
+            ['test', 'application', 'fixture-cleanup'],
+            'missing',
+            'DATABASE_FILE_INVALID',
+        ];
+
+        yield 'missing migration credentials' => [
+            ['test', 'migration', 'schema-test'],
+            'missing',
+            'DATABASE_FILE_INVALID',
+        ];
+
+        yield 'missing selector' => [
+            ['test', 'application', 'fixture-cleanup'],
+            'missing-selector',
+            'CONFIG_FILE_INVALID',
+        ];
+
+        yield 'missing profile overlay' => [
+            ['test', 'migration', 'schema-test'],
+            'missing-overlay',
+            'CONFIG_FILE_INVALID',
+        ];
+
+        yield 'malformed database configuration' => [
+            ['test', 'application', 'fixture-cleanup'],
+            'malformed',
+            'DATABASE_FILE_JSON_INVALID',
+        ];
+
+        yield 'incomplete database configuration' => [
+            ['test', 'application', 'fixture-cleanup'],
+            'incomplete',
+            'DATABASE_CONFIGURATION_INVALID',
+        ];
+
+        yield 'incorrect database host' => [
+            ['test', 'application', 'fixture-cleanup'],
+            'incorrect-host',
+            'DATABASE_CONFIGURATION_TARGET_INVALID',
+        ];
+
+        yield 'incorrect database username' => [
+            ['test', 'application', 'fixture-cleanup'],
+            'incorrect-user',
+            'DATABASE_CONFIGURATION_TARGET_INVALID',
+        ];
+
+        yield 'development database target' => [
+            ['test', 'application', 'fixture-cleanup'],
+            'incorrect-database',
+            'DATABASE_CONFIGURATION_TARGET_INVALID',
+        ];
+
+        yield 'incorrect credential role' => [
+            ['test', 'application', 'fixture-cleanup'],
+            'incorrect-role',
+            'DATABASE_CONFIGURATION_IDENTITY_INVALID',
+        ];
+    }
+
+    /**
+     * Verify that unauthorized exclusive execution requests never
+     * invoke their protected callback.
+     *
+     * @param array $arguments Exclusive execution command arguments.
+     * @param string $state Synthetic configuration state.
+     * @param string $expected Expected diagnostic code.
+     * @return void
+     */
+    #[DataProvider('exclusiveRejectionProvider')]
+    public function testExclusiveExecutionRejected(
+        array $arguments,
+        string $state,
+        string $expected,
+    ): void {
+        $this->prepareExclusiveRejectionFixture($state);
+
+        [$status, $output, $error] = $this->runCommand([
+            PHP_BINARY,
+            $this->application . '/scripts/check-exclusive-database-rejection.php',
+            ...$arguments,
+        ]);
+
+        self::assertSame(1, $status);
+
+        self::assertSame('', $output);
+
+        self::assertSame('ERROR: ' . $expected . PHP_EOL, $error);
+
+        self::assertStringNotContainsString(
+            'DATABASE_TEST_EXECUTION_REJECTION_CALLBACK_EXECUTED',
+            $error,
+        );
+
+        self::assertStringNotContainsString('synthetic-only-password', $error);
+
+        self::assertStringNotContainsString('Stack trace', $error);
+    }
+
+    /**
+     * Prepare an invalid synthetic database configuration.
+     *
+     * None of these configurations may establish a database
+     * connection.
+     *
+     * @param string $state Required synthetic configuration state.
+     * @return void
+     */
+    private function prepareExclusiveRejectionFixture(string $state): void {
+        switch ($state) {
+            case 'missing':
+                return;
+
+            case 'missing-selector':
+                self::assertTrue(unlink($this->application . '/src/Config/Config.json'));
+
+                return;
+
+            case 'missing-overlay':
+                self::assertTrue(unlink($this->data . '/test/config/Config_test.json'));
+
+                return;
+
+            case 'malformed':
+                $this->writeDatabaseFile('Database_application.json', '{invalid');
+
+                return;
+        }
+
+        $values = [
+            'configuration_version' => 1,
+            'configuration_profile' => 'test',
+            'database_role' => 'application',
+            'db' => [
+                'driver' => 'mysql',
+                'host' => 'localhost',
+                'user' => 'void_test_app',
+                'pass' => 'synthetic-only-password',
+                'name' => 'void_test',
+                'charset' => 'utf8mb4',
+                'collate' => 'utf8mb4_uca1400_ai_ci',
+            ],
+        ];
+
+        switch ($state) {
+            case 'incomplete':
+                unset($values['db']['pass']);
+
+                break;
+
+            case 'incorrect-host':
+                $values['db']['host'] = '127.0.0.1';
+
+                break;
+
+            case 'incorrect-user':
+                $values['db']['user'] = 'void_dev_app';
+
+                break;
+
+            case 'incorrect-database':
+                $values['db']['name'] = 'void_dev';
+
+                break;
+
+            case 'incorrect-role':
+                $values['database_role'] = 'migration';
+
+                break;
+
+            default:
+                self::fail('Unknown exclusive rejection fixture state.');
+        }
+
+        $this->writeDatabaseFile(
+            'Database_application.json',
+            json_encode($values, JSON_THROW_ON_ERROR),
         );
     }
 

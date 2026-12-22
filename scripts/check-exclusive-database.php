@@ -121,7 +121,11 @@ try {
         $profile === null ||
         $role === null ||
         $operation === null ||
-        !in_array($mode, ['success', 'callback-failure', 'active-transaction'], true)
+        !in_array(
+            $mode,
+            ['success', 'callback-failure', 'active-transaction', 'session-drift'],
+            true,
+        )
     ) {
         fwrite(STDERR, 'ERROR: INVALID_ARGUMENTS' . PHP_EOL);
 
@@ -134,6 +138,8 @@ try {
         'callback-failure' => 'DATABASE_TEST_EXECUTION_PROBE_CALLBACK_FAILURE',
 
         'active-transaction' => 'DATABASE_TEST_EXECUTION_TRANSACTION_ACTIVE',
+
+        'session-drift' => 'DATABASE_SESSION_TIMEZONE_INVALID',
     };
 
     $callbackExecuted = false;
@@ -168,6 +174,18 @@ try {
                 throw new RuntimeException('DATABASE_TEST_EXECUTION_PROBE_CALLBACK_FAILURE');
             }
 
+            if ($mode === 'session-drift') {
+                if ($pdo->exec("SET SESSION time_zone = '+01:00'") === false) {
+                    throw new RuntimeException(
+                        'DATABASE_TEST_EXECUTION_PROBE_SESSION_CHANGE_FAILED',
+                    );
+                }
+
+                // Deliberately leave the session in an invalid state.
+                // The final execution validation must reject it.
+                return;
+            }
+
             if (!$pdo->beginTransaction()) {
                 throw new RuntimeException('DATABASE_TEST_EXECUTION_PROBE_TRANSACTION_FAILED');
             }
@@ -180,6 +198,10 @@ try {
                 // Deliberately leave an empty transaction active.
                 // The execution context must roll it back and fail.
                 return;
+            }
+
+            if ($mode === 'session-drift') {
+                echo 'PASS: Unexpected session change rejected' . PHP_EOL;
             }
 
             if (!$pdo->rollBack()) {

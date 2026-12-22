@@ -527,6 +527,7 @@ def main() -> int:
             "success",
             "callback-failure",
             "active-transaction",
+            "session-drift",
         )
 
         for role, operation in destructive_operations:
