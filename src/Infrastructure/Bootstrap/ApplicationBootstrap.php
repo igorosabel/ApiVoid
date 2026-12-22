@@ -10,6 +10,8 @@ use Osumi\OsumiFramework\App\Config\DatabaseRole;
 use Osumi\OsumiFramework\App\Config\EnvironmentProfile;
 use Osumi\OsumiFramework\App\Infrastructure\Database\DatabasePrivilegeVerifier;
 use Osumi\OsumiFramework\App\Infrastructure\Database\DatabaseSession;
+use Osumi\OsumiFramework\App\Infrastructure\Database\DatabaseDestructiveOperation;
+use Osumi\OsumiFramework\App\Infrastructure\Database\DatabaseDestructivePolicy;
 use Osumi\OsumiFramework\CLI\CLI;
 use Osumi\OsumiFramework\Core\OConfig;
 use Osumi\OsumiFramework\Core\OCore;
@@ -161,6 +163,34 @@ final class ApplicationBootstrap {
 
             throw $exception;
         }
+    }
+
+    /**
+     * Initialize a CLI process for an explicitly authorized destructive
+     * database testing operation.
+     *
+     * The destructive operation policy is evaluated before reading
+     * environment configuration or database credentials.
+     *
+     * All ordinary database bootstrap validations remain mandatory.
+     * This method does not execute destructive SQL or acquire the
+     * exclusive database testing lock.
+     *
+     * @param string $applicationRoot Canonical application root.
+     * @param EnvironmentProfile $expectedProfile Required environment.
+     * @param DatabaseRole $role Required database execution role.
+     * @param DatabaseDestructiveOperation $operation Requested operation.
+     * @return CLI Initialized framework CLI with verified database access.
+     */
+    public static function initializeDestructiveDatabaseCli(
+        string $applicationRoot,
+        EnvironmentProfile $expectedProfile,
+        DatabaseRole $role,
+        DatabaseDestructiveOperation $operation,
+    ): CLI {
+        DatabaseDestructivePolicy::assertAllowed($expectedProfile, $role, $operation);
+
+        return self::initializeDatabaseCli($applicationRoot, $expectedProfile, $role);
     }
 
     /**

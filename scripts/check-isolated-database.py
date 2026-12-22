@@ -492,6 +492,25 @@ def main() -> int:
                 environment,
             )
 
+        destructive_operations = (
+            ("application", "fixture-cleanup"),
+            ("migration", "schema-test"),
+        )
+
+        for role, operation in destructive_operations:
+            run(
+                f"TEST DESTRUCTIVE PREFLIGHT: {operation.upper()}",
+                [
+                    php,
+                    "scripts/check-destructive-database.php",
+                    "test",
+                    role,
+                    operation,
+                ],
+                application,
+                environment,
+            )
+
         print(
             "\n========== DEVELOPMENT PROFILE REJECTION ==========",
             flush=True,
